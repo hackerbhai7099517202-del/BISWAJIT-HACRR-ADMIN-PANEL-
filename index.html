@@ -1,0 +1,112 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Master Admin Panel - Biswajit</title>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <style>
+        body { background: #1a1a1a; color: white; font-family: sans-serif; padding: 20px; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .card { border: 2px solid #444; padding: 15px; border-radius: 8px; background: #222; }
+        h2 { border-bottom: 2px solid red; padding-bottom: 5px; color: #00ff00; }
+        input, button { width: 100%; margin: 5px 0; padding: 10px; border-radius: 5px; border: none; }
+        button { cursor: pointer; font-weight: bold; }
+        .btn-add { background: #00ff00; color: black; }
+        .btn-update { background: #ffcc00; color: black; }
+        .btn-on { background: blue; color: white; }
+        .btn-off { background: red; color: white; }
+        .stats-box { font-size: 20px; color: cyan; font-weight: bold; }
+        .panel-list { margin-top: 10px; max-height: 200px; overflow-y: auto; }
+        .panel-item { display: flex; justify-content: space-between; background: #333; padding: 5px; margin-bottom: 5px; border-radius: 4px; }
+        .delete-btn { background: red; width: 60px; padding: 5px; font-size: 12px; }
+    </style>
+</head>
+<body>
+    <h1 style="text-align: center;">MASTER ADMIN PANEL</h1>
+    <div class="grid">
+        <div class="card">
+            <h2>ONLINE STATS</h2>
+            <div class="stats-box">Total Views: <span id="viewCount">0</span></div>
+            <div class="stats-box">Total Downloads: <span id="downCount">0</span></div>
+        </div>
+        <div class="card">
+            <h2>WEBSITE CONTROL</h2>
+            <p>Status: <span id="siteStatusText" style="color: lime;">Online</span></p>
+            <button class="btn-on" onclick="setSiteStatus('online')">MAIN / ON</button>
+            <button class="btn-off" onclick="setSiteStatus('offline')">MAIN / OF</button>
+            <button class="btn-off" onclick="setSiteStatus('404')">404 / ON</button>
+        </div>
+        <div class="card">
+            <h2>MUSIC MANAGER</h2>
+            <input type="text" id="musicUrl" placeholder="MP3 Direct Link yaha dale">
+            <button class="btn-update" onclick="updateMusic()">Update Background Music</button>
+        </div>
+        <div class="card">
+            <h2>ADD NEW PANEL BUTTON</h2>
+            <input type="text" id="btnName" placeholder="Button Name (e.g. AXIZ-R)">
+            <input type="text" id="btnLink" placeholder="Download URL">
+            <button class="btn-add" onclick="addNewButton()">ADD TO PUBLIC SITE</button>
+            
+            <div class="panel-list" id="panelList">
+                </div>
+        </div>
+    </div>
+    <script>
+        // FIREBASE CONFIG
+        const firebaseConfig = {
+            databaseURL: "https://biswajit-rabha-hacker-panel-default-rtdb.firebaseio.com/"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+        // 1. Update Stats Real-time
+        db.ref('stats').on('value', (snap) => {
+            const data = snap.val() || {};
+            document.getElementById('viewCount').innerText = data.totalViews || 0;
+            document.getElementById('downCount').innerText = data.totalDown || 0;
+        });
+        // 2. Set Site Status
+        function setSiteStatus(status) {
+            db.ref('settings/siteStatus').set(status);
+            alert("Website Status Updated to: " + status);
+        }
+        // 3. Update Music
+        function updateMusic() {
+            const url = document.getElementById('musicUrl').value;
+            if(url) {
+                db.ref('settings/bgMusic').set(url);
+                alert("Music Changed!");
+            }
+        }
+        // 4. Add Button
+        function addNewButton() {
+            const name = document.getElementById('btnName').value;
+            const link = document.getElementById('btnLink').value;
+            if(name && link) {
+                db.ref('panels').push({ name, link });
+                document.getElementById('btnName').value = "";
+                document.getElementById('btnLink').value = "";
+            }
+        }
+        // 5. Load & Delete Buttons
+        db.ref('panels').on('value', (snap) => {
+            const list = document.getElementById('panelList');
+            list.innerHTML = "<h3>Current Buttons:</h3>";
+            snap.forEach((child) => {
+                const item = child.val();
+                list.innerHTML += `
+                    <div class="panel-item">
+                        <span>${item.name}</span>
+                        <button class="delete-btn" onclick="deleteBtn('${child.key}')">Remove</button>
+                    </div>
+                `;
+            });
+        });
+        function deleteBtn(id) {
+            if(confirm("Delete karein?")) db.ref('panels/' + id).remove();
+        }
+    </script>
+</body>
+</html>
